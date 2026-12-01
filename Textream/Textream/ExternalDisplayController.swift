@@ -252,7 +252,7 @@ struct ExternalDisplayView: View {
                     cueColor: NotchSettings.shared.cueColorPreset.color,
                     cueUnreadOpacity: NotchSettings.shared.cueBrightness.unreadOpacity,
                     cueReadOpacity: NotchSettings.shared.cueBrightness.readOpacity,
-                    lineSpacing: CGFloat(NotchSettings.shared.lineSpacing)
+                    lineSpacing: CGFloat(NotchSettings.shared.lineSpacing),
                     wordSpacing: CGFloat(NotchSettings.shared.wordSpacing)
                     onWordTap: { charOffset in
                         if listeningMode == .wordTracking {
