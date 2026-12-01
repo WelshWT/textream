@@ -96,8 +96,6 @@ struct BracketHighlightingTextEditor: UIViewRepresentable {
             if parent.text != newText {
                 parent.text = newText
             }
-            updateWritingDirection(of: textView, text: newText)
-
             // Attribute mutations during a marked-text composition can break
             // multilingual keyboards. The final delegate callback after the
             // composition is committed applies the cue treatment instead.
@@ -109,6 +107,7 @@ struct BracketHighlightingTextEditor: UIViewRepresentable {
                     compatibleWith: textView.traitCollection
                 )
             )
+            updateWritingDirection(of: textView, text: newText)
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {
@@ -129,6 +128,7 @@ struct BracketHighlightingTextEditor: UIViewRepresentable {
                     compatibleWith: textView.traitCollection
                 )
             )
+            updateWritingDirection(of: textView, text: textView.text ?? "")
         }
 
         private func updateFocus(of textView: UITextView) {
