@@ -144,6 +144,8 @@ struct SpeechScrollView: View {
     let words: [String]
     let highlightedCharCount: Int
     var font: NSFont = .systemFont(ofSize: 18, weight: .semibold)
+    var lineSpacing: CGFloat = 12
+    var wordSpacing: CGFloat = 8
     var highlightColor: Color = .white
     var cueColor: Color = .white
     var cueUnreadOpacity: Double = 0.2
@@ -196,6 +198,8 @@ struct SpeechScrollView: View {
                 words: words,
                 highlightedCharCount: highlightedCharCount,
                 font: font,
+                lineSpacing: lineSpacing,
+                wordSpacing: wordSpacing,
                 highlightColor: highlightColor,
                 cueColor: cueColor,
                 cueUnreadOpacity: cueUnreadOpacity,
@@ -606,19 +610,21 @@ struct WordFlowLayout: View {
     var cueUnreadOpacity: Double = 0.2
     var cueReadOpacity: Double = 0.5
     var highlightWords: Bool = true
+    var lineSpacing: CGFloat = 12
+    var wordSpacing: CGFloat = 8
     var paragraphBreakBeforeWordIndices: Set<Int> = []
     let containerWidth: CGFloat
     var onWordTap: ((Int) -> Void)? = nil
     var scrollOffset: CGFloat = 0
     var viewportHeight: CGFloat = 0
 
-    // Compute line spacing based on font metrics — fonts with large built-in
-    // line height (e.g. OpenDyslexic) need less extra spacing
-    private var lineSpacing: CGFloat {
+    // Keep a small font-aware minimum while allowing people to open up the
+    // reading lines when a script needs more breathing room.
+    private var effectiveLineSpacing: CGFloat {
         let intrinsicHeight = font.ascender - font.descender + font.leading
         let ratio = intrinsicHeight / font.pointSize
-        // System fonts: ratio ~1.2, OpenDyslexic: ratio ~1.7+
-        return ratio > 1.5 ? 2 : 8
+        let minimum = ratio > 1.5 ? 2 : 8
+        return max(minimum, effectiveLineSpacing)
     }
 
     // Simple layout cache to avoid re-measuring words on every highlight update
@@ -632,7 +638,7 @@ struct WordFlowLayout: View {
         let paragraphKey = paragraphBreakBeforeWordIndices.sorted()
             .map(String.init)
             .joined(separator: ",")
-        let key = "\(font.fontName)|\(font.pointSize)|\(Int(containerWidth))|\(paragraphKey)"
+        let key = "\(font.fontName)|\(font.pointSize)|\(Int(containerWidth))|\(effectiveLineSpacing)|\(wordSpacing)|\(paragraphKey)"
         if key == Self._cacheKey, words == Self._cachedWords {
             return (Self._cachedItems, Self._cachedLines, Self._cachedParagraphPrefixCounts)
         }
@@ -691,7 +697,7 @@ struct WordFlowLayout: View {
 
         // Estimate line height for visibility culling using actual font metrics
         let rowHeight = ceil(font.ascender - font.descender + font.leading)
-        let lineH = rowHeight + lineSpacing
+        let lineH = rowHeight + effectiveLineSpacing
         let lineTop: (Int) -> CGFloat = { lineIndex in
             CGFloat(lineIndex) * lineH
                 + CGFloat(paragraphPrefixCounts[lineIndex]) * paragraphDividerExtraSpacing
@@ -701,7 +707,7 @@ struct WordFlowLayout: View {
                 > paragraphPrefixCounts[lineIndex]
             return rowHeight + (beginsParagraph ? paragraphDividerExtraSpacing : 0)
         }
-        let totalContentHeight = max(0, lineTop(totalLines) - lineSpacing)
+        let totalContentHeight = max(0, lineTop(totalLines) - effectiveLineSpacing)
 
         // Determine visible range of lines
         let canCull = viewportHeight > 0 && totalLines > 0
@@ -734,17 +740,17 @@ struct WordFlowLayout: View {
 
         // For RTL scripts (Arabic, Hebrew, Persian, Urdu), flip the layout direction
         // so words within each line flow right-to-left instead of left-to-right.
-        VStack(alignment: rtl ? .trailing : .leading, spacing: lineSpacing) {
+        VStack(alignment: rtl ? .trailing : .leading, spacing: effectiveLineSpacing) {
             if startLine > 0 {
                 Color.clear.frame(
-                    height: max(0, lineTop(startLine) - lineSpacing)
+                    height: max(0, lineTop(startLine) - effectiveLineSpacing)
                 )
             }
 
             ForEach(startLine..<endLine, id: \.self) { lineIdx in
                 let beginsParagraph = paragraphPrefixCounts[lineIdx + 1]
                     > paragraphPrefixCounts[lineIdx]
-                HStack(spacing: 0) {
+                HStack(spacing: wordSpacing) {
                     ForEach(lines[lineIdx], id: \.id) { item in
                         wordView(for: item, isNextWord: item.id == nextIdx)
                             .id(item.id)
@@ -767,7 +773,7 @@ struct WordFlowLayout: View {
                             .offset(
                                 y: (
                                     paragraphDividerExtraSpacing
-                                        - lineSpacing
+                                        - effectiveLineSpacing
                                         - paragraphDividerDotSize
                                 ) * 0.5
                             )
@@ -802,7 +808,7 @@ struct WordFlowLayout: View {
                 ? cueColor.opacity(cueUnreadOpacity)
                 : highlightColor
 
-            return Text(item.word + " ")
+            return Text(item.word)
                 .font(item.isAnnotation ? Font(font).italic() : Font(font))
                 .foregroundStyle(uniformColor)
                 .background(
@@ -825,7 +831,7 @@ struct WordFlowLayout: View {
                 ? cueColor.opacity(cueReadOpacity)
                 : cueColor.opacity(cueUnreadOpacity)
 
-            return Text(item.word + " ")
+            return Text(item.word)
                 .font(Font(font).italic())
                 .foregroundStyle(annotationColor)
                 .background(
@@ -850,7 +856,7 @@ struct WordFlowLayout: View {
         // Base color for the whole word
         let wordColor: Color = isFullyLit ? highlightColor.opacity(0.3) : dimColor
 
-        return Text(item.word + " ")
+        return Text(item.word)
             .font(Font(font))
             .foregroundStyle(wordColor)
             .underline(isCurrentWord, color: wordColor)
@@ -892,15 +898,13 @@ struct WordFlowLayout: View {
     private func buildLines(items: [WordItem]) -> [[WordItem]] {
         var lines: [[WordItem]] = [[]]
         var currentLineWidth: CGFloat = 0
-        let spaceWidth = (" " as NSString).size(withAttributes: [.font: font]).width
-
         for item in items {
             if paragraphBreakBeforeWordIndices.contains(item.id),
                !lines[lines.count - 1].isEmpty {
                 lines.append([])
                 currentLineWidth = 0
             }
-            let wordWidth = (item.word as NSString).size(withAttributes: [.font: font]).width + spaceWidth
+            let wordWidth = (item.word as NSString).size(withAttributes: [.font: font]).width + wordSpacing
             if currentLineWidth + wordWidth > containerWidth && !lines[lines.count - 1].isEmpty {
                 lines.append([])
                 currentLineWidth = 0
