@@ -198,8 +198,6 @@ struct SpeechScrollView: View {
                 words: words,
                 highlightedCharCount: highlightedCharCount,
                 font: font,
-                lineSpacing: lineSpacing,
-                wordSpacing: wordSpacing,
                 highlightColor: highlightColor,
                 cueColor: cueColor,
                 cueUnreadOpacity: cueUnreadOpacity,
@@ -623,7 +621,7 @@ struct WordFlowLayout: View {
     private var effectiveLineSpacing: CGFloat {
         let intrinsicHeight = font.ascender - font.descender + font.leading
         let ratio = intrinsicHeight / font.pointSize
-        let minimum = ratio > 1.5 ? 2 : 8
+        let minimum: CGFloat = ratio > 1.5 ? 2 : 8
         return max(minimum, lineSpacing)
     }
 
