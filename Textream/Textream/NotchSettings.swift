@@ -377,11 +377,11 @@ class NotchSettings {
         didSet { UserDefaults.standard.set(fontFamilyPreset.rawValue, forKey: "fontFamilyPreset") }
     }
 
-    var lineSpacing: CGFloat {
+    var lineSpacing: Double {
         didSet { UserDefaults.standard.set(Double(lineSpacing), forKey: "lineSpacing") }
     }
 
-    var wordSpacing: CGFloat {
+    var wordSpacing: Double {
         didSet { UserDefaults.standard.set(Double(wordSpacing), forKey: "wordSpacing") }
     }
 
@@ -549,8 +549,8 @@ class NotchSettings {
             ?? Self.defaultLocale
         self.fontSizePreset = FontSizePreset(rawValue: UserDefaults.standard.string(forKey: "fontSizePreset") ?? "") ?? .lg
         self.fontFamilyPreset = FontFamilyPreset(rawValue: UserDefaults.standard.string(forKey: "fontFamilyPreset") ?? "") ?? .sans
-        self.lineSpacing = CGFloat(UserDefaults.standard.object(forKey: "lineSpacing") as? Double ?? 12)
-        self.wordSpacing = CGFloat(UserDefaults.standard.object(forKey: "wordSpacing") as? Double ?? 8)
+        self.lineSpacing = UserDefaults.standard.object(forKey: "lineSpacing") as? Double ?? 12
+        self.wordSpacing = UserDefaults.standard.object(forKey: "wordSpacing") as? Double ?? 8
         self.fontColorPreset = FontColorPreset(rawValue: UserDefaults.standard.string(forKey: "fontColorPreset") ?? "") ?? .white
         self.cueColorPreset = FontColorPreset(rawValue: UserDefaults.standard.string(forKey: "cueColorPreset") ?? "") ?? .white
         self.cueBrightness = CueBrightness(rawValue: UserDefaults.standard.string(forKey: "cueBrightness") ?? "") ?? .dim
