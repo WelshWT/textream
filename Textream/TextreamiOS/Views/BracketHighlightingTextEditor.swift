@@ -173,13 +173,26 @@ struct BracketHighlightingTextEditor: UIViewRepresentable {
 
         private func updateWritingDirection(of textView: UITextView, text: String) {
             guard textView.markedTextRange == nil else { return }
-            textView.textAlignment = .natural
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .natural
             switch PromptTextDirection.inferred(from: text) {
             case .rightToLeft:
-                textView.baseWritingDirection = .rightToLeft
+                paragraph.baseWritingDirection = .rightToLeft
             case .leftToRight:
-                textView.baseWritingDirection = .leftToRight
+                paragraph.baseWritingDirection = .leftToRight
             }
+
+            let fullRange = NSRange(location: 0, length: textView.textStorage.length)
+            if fullRange.length > 0 {
+                textView.textStorage.addAttribute(
+                    .paragraphStyle,
+                    value: paragraph,
+                    range: fullRange
+                )
+            }
+            var typingAttributes = textView.typingAttributes
+            typingAttributes[.paragraphStyle] = paragraph
+            textView.typingAttributes = typingAttributes
         }
 
         private func applyHighlighting(to textView: UITextView, font: UIFont) {
