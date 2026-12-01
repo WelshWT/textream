@@ -36,6 +36,8 @@ jobs:
         run: |
           APP_PATH="$(find build/Build/Products/Release -maxdepth 1 -name 'Textream.app' -print -quit)"
           test -n "$APP_PATH"
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
           hdiutil create \
             -volname "Textream Arabic Support" \
             -srcfolder "$APP_PATH" \
