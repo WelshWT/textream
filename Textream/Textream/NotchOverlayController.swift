@@ -928,8 +928,8 @@ struct NotchOverlayView: View {
                 cueColor: NotchSettings.shared.cueColorPreset.color,
                 cueUnreadOpacity: NotchSettings.shared.cueBrightness.unreadOpacity,
                 cueReadOpacity: NotchSettings.shared.cueBrightness.readOpacity,
-                lineSpacing: NotchSettings.shared.lineSpacing,
-                wordSpacing: NotchSettings.shared.wordSpacing,
+                lineSpacing: CGFloat(NotchSettings.shared.lineSpacing),
+                wordSpacing: CGFloat(NotchSettings.shared.wordSpacing),
                 onWordTap: { charOffset in
                     if listeningMode == .wordTracking {
                         speechRecognizer.jumpTo(charOffset: charOffset)
@@ -1451,8 +1451,8 @@ struct FloatingOverlayView: View {
                 cueColor: NotchSettings.shared.cueColorPreset.color,
                 cueUnreadOpacity: NotchSettings.shared.cueBrightness.unreadOpacity,
                 cueReadOpacity: NotchSettings.shared.cueBrightness.readOpacity,
-                lineSpacing: NotchSettings.shared.lineSpacing,
-                wordSpacing: NotchSettings.shared.wordSpacing,
+                lineSpacing: CGFloat(NotchSettings.shared.lineSpacing),
+                wordSpacing: CGFloat(NotchSettings.shared.wordSpacing),
                 onWordTap: { charOffset in
                     if listeningMode == .wordTracking {
                         speechRecognizer.jumpTo(charOffset: charOffset)
