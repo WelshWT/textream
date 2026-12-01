@@ -91,19 +91,77 @@ struct PromptScript: Equatable {
     let direction: PromptTextDirection
 
     init(_ rawText: String) {
-        let rawWords = splitPromptTextIntoWords(rawText)
-        let collapsed = rawWords.joined(separator: " ")
-        let balancedAnnotationRanges = SpeechTextAlignment.annotationRanges(in: collapsed)
-        // Split the word ranges at cue boundaries without adding spaces to the displayed text.
+        let normalized = rawText
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+        var paragraphs: [[String]] = []
+        var paragraphBreakLengths: [Int] = []
+        var currentWords: [String] = []
+        var pendingBlankLines = 0
+
+        for line in lines {
+            let lineWords = splitPromptTextIntoWords(line)
+            if lineWords.isEmpty {
+                if !currentWords.isEmpty {
+                    paragraphs.append(currentWords)
+                    currentWords = []
+                    pendingBlankLines = 1
+                } else if !paragraphs.isEmpty {
+                    pendingBlankLines += 1
+                }
+                continue
+            }
+
+            if currentWords.isEmpty {
+                if !paragraphs.isEmpty {
+                    paragraphBreakLengths.append(max(2, pendingBlankLines + 1))
+                }
+                currentWords = lineWords
+                pendingBlankLines = 0
+            } else {
+                // A single line break is treated as a normal word separator.
+                currentWords.append(contentsOf: lineWords)
+            }
+        }
+        if !currentWords.isEmpty {
+            paragraphs.append(currentWords)
+        }
+
+        var displayedText = ""
+        var positionedWords: [(text: String, range: Range<Int>)] = []
+        var offset = 0
+
+        for (paragraphIndex, wordsInParagraph) in paragraphs.enumerated() {
+            if paragraphIndex > 0 {
+                let breakLength = paragraphBreakLengths[paragraphIndex - 1]
+                displayedText += String(repeating: "\n", count: breakLength)
+                offset += breakLength
+            }
+
+            for (wordIndex, word) in wordsInParagraph.enumerated() {
+                if wordIndex > 0 {
+                    displayedText += " "
+                    offset += 1
+                }
+                let start = offset
+                displayedText += word
+                offset += word.count
+                positionedWords.append((word, start..<offset))
+            }
+        }
+
+        let balancedAnnotationRanges = SpeechTextAlignment.annotationRanges(in: displayedText)
+        // Split word ranges at cue boundaries without adding spaces to the displayed text.
         let cueBoundaries = balancedAnnotationRanges.flatMap { [$0.lowerBound, $0.upperBound] }
         var styleRanges = balancedAnnotationRanges
         var boundaryIndex = 0
-        var offset = 0
         var builtWords: [PromptWord] = []
-        builtWords.reserveCapacity(rawWords.count)
+        builtWords.reserveCapacity(positionedWords.count)
 
-        for word in rawWords {
-            let wordEnd = offset + word.count
+        for (word, wordRange) in positionedWords {
+            var offset = wordRange.lowerBound
+            let wordEnd = wordRange.upperBound
             var start = word.startIndex
             while offset < wordEnd {
                 while boundaryIndex < cueBoundaries.count, cueBoundaries[boundaryIndex] <= offset {
@@ -131,14 +189,13 @@ struct PromptScript: Equatable {
                 offset = endOffset
                 start = end
             }
-            offset = wordEnd + 1
         }
 
-        text = collapsed
+        text = displayedText
         words = builtWords
         annotationRanges = balancedAnnotationRanges
         annotationStyleRanges = styleRanges.sorted { $0.lowerBound < $1.lowerBound }
-        direction = PromptTextDirection.inferred(from: collapsed)
+        direction = PromptTextDirection.inferred(from: displayedText)
     }
 
     var characterCount: Int { text.count }
