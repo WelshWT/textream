@@ -7,40 +7,62 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-macos:
     runs-on: macos-26-intel
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Show Xcode version
         run: xcodebuild -version
 
       - name: Build Textream for macOS
         run: |
-          xcodebuild \
-            -project Textream/Textream.xcodeproj \
-            -scheme Textream \
-            -configuration Release \
-            -destination 'generic/platform=macOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=YES \
+          xcodebuild \\
+            -project Textream/Textream.xcodeproj \\
+            -scheme Textream \\
+            -configuration Release \\
+            -destination 'generic/platform=macOS' \\
+            -derivedDataPath build \\
+            CODE_SIGNING_ALLOWED=NO \\
+            ARCHS=arm64 \\
+            ONLY_ACTIVE_ARCH=YES \\
             build
 
-      - name: Package app
+      - name: Create DMG
         run: |
           APP_PATH="$(find build/Build/Products/Release -maxdepth 1 -name 'Textream.app' -print -quit)"
           test -n "$APP_PATH"
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" Textream-Arabic-Support-macOS.zip
+          hdiutil create \\
+            -volname "Textream Arabic Support" \\
+            -srcfolder "$APP_PATH" \\
+            -ov \\
+            -format UDZO \\
+            Textream-Arabic-Support-macOS.dmg
 
-      - name: Upload app
-        uses: actions/upload-artifact@v4
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v6
         with:
-          name: Textream-Arabic-Support-macOS
-          path: Textream-Arabic-Support-macOS.zip
+          name: Textream-Arabic-Support-macOS-dmg
+          path: Textream-Arabic-Support-macOS.dmg
           retention-days: 14
+
+      - name: Publish downloadable preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="arabic-support-v1.8.0-preview"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" Textream-Arabic-Support-macOS.dmg \\
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" Textream-Arabic-Support-macOS.dmg \\
+              --repo "$GITHUB_REPOSITORY" \\
+              --target "$GITHUB_SHA" \\
+              --title "Textream Arabic Support Preview" \\
+              --notes "Unsigned Apple Silicon test build from the arabic-support-v1.8.0 branch." \\
+              --prerelease
+          fi
