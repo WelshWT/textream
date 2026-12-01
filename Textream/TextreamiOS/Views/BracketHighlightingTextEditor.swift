@@ -83,6 +83,7 @@ struct BracketHighlightingTextEditor: UIViewRepresentable {
                 } else if lastStyleSignature != styleSignature {
                     applyHighlighting(to: textView, font: font)
                 }
+                updateWritingDirection(of: textView, text: textView.text ?? "")
                 lastStyleSignature = styleSignature
             }
 
@@ -95,6 +96,7 @@ struct BracketHighlightingTextEditor: UIViewRepresentable {
             if parent.text != newText {
                 parent.text = newText
             }
+            updateWritingDirection(of: textView, text: newText)
 
             // Attribute mutations during a marked-text composition can break
             // multilingual keyboards. The final delegate callback after the
@@ -166,6 +168,18 @@ struct BracketHighlightingTextEditor: UIViewRepresentable {
                 )
             )
             textView.setContentOffset(previousOffset, animated: false)
+            updateWritingDirection(of: textView, text: text)
+        }
+
+        private func updateWritingDirection(of textView: UITextView, text: String) {
+            guard textView.markedTextRange == nil else { return }
+            textView.textAlignment = .natural
+            switch PromptTextDirection.inferred(from: text) {
+            case .rightToLeft:
+                textView.baseWritingDirection = .rightToLeft
+            case .leftToRight:
+                textView.baseWritingDirection = .leftToRight
+            }
         }
 
         private func applyHighlighting(to textView: UITextView, font: UIFont) {
