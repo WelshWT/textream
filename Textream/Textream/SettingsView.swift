@@ -191,6 +191,8 @@ struct NotchPreviewContent: View {
             settings.listeningMode.rawValue,
             settings.fontFamilyPreset.rawValue,
             settings.fontSizePreset.rawValue,
+            String(settings.lineSpacing),
+            String(settings.wordSpacing),
             settings.showParagraphDividers ? "dividers" : "continuous"
         ].joined(separator: "|")
     }
@@ -274,6 +276,8 @@ struct NotchPreviewContent: View {
                         cueColor: settings.cueColorPreset.color,
                         cueUnreadOpacity: settings.cueBrightness.unreadOpacity,
                         cueReadOpacity: settings.cueBrightness.readOpacity,
+                        lineSpacing: settings.lineSpacing,
+                        wordSpacing: settings.wordSpacing,
                         smoothScroll: settings.listeningMode != .wordTracking,
                         smoothWordProgress: previewWordProgress,
                         isListening: true,
@@ -613,6 +617,29 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                }
+
+                Divider()
+
+                Text("Text Spacing")
+                    .font(.system(size: 13, weight: .medium))
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Word spacing")
+                        Spacer()
+                        Text("\(Int(settings.wordSpacing)) pt")
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $settings.wordSpacing, in: 2...24, step: 1)
+
+                    HStack {
+                        Text("Line spacing")
+                        Spacer()
+                        Text("\(Int(settings.lineSpacing)) pt")
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $settings.lineSpacing, in: 8...32, step: 1)
                 }
 
                 Divider()
