@@ -624,7 +624,7 @@ struct WordFlowLayout: View {
         let intrinsicHeight = font.ascender - font.descender + font.leading
         let ratio = intrinsicHeight / font.pointSize
         let minimum = ratio > 1.5 ? 2 : 8
-        return max(minimum, effectiveLineSpacing)
+        return max(minimum, lineSpacing)
     }
 
     // Simple layout cache to avoid re-measuring words on every highlight update
