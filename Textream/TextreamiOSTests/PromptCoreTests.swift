@@ -762,11 +762,11 @@ struct PromptCoreTests {
     }
 
     @Test
-    func tokenizerCollapsesWhitespaceAndSplitsCJKCharacters() {
+    func tokenizerPreservesParagraphBreaksAndSplitsCJKCharacters() {
         let script = PromptScript("Hello\n\n世界  again")
 
         #expect(script.words.map(\.text) == ["Hello", "世", "界", "again"])
-        #expect(script.text == "Hello 世 界 again")
+        #expect(script.text == "Hello\n\n世 界 again")
     }
 
     @Test
