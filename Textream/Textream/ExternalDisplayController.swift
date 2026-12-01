@@ -253,7 +253,7 @@ struct ExternalDisplayView: View {
                     cueUnreadOpacity: NotchSettings.shared.cueBrightness.unreadOpacity,
                     cueReadOpacity: NotchSettings.shared.cueBrightness.readOpacity,
                     lineSpacing: CGFloat(NotchSettings.shared.lineSpacing),
-                    wordSpacing: CGFloat(NotchSettings.shared.wordSpacing)
+                    wordSpacing: CGFloat(NotchSettings.shared.wordSpacing),
                     onWordTap: { charOffset in
                         if listeningMode == .wordTracking {
                             speechRecognizer.jumpTo(charOffset: charOffset)
