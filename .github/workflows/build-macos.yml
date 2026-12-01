@@ -1,0 +1,44 @@
+name: Build macOS app
+
+on:
+  push:
+    branches:
+      - arabic-support-v1.8.0
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    runs-on: macos-26
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build Textream for macOS
+        run: |
+          xcodebuild \
+            -project Textream/Textream.xcodeproj \
+            -scheme Textream \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package app
+        run: |
+          APP_PATH="$(find build/Build/Products/Release -maxdepth 1 -name 'Textream.app' -print -quit)"
+          test -n "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" Textream-Arabic-Support-macOS.zip
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Textream-Arabic-Support-macOS
+          path: Textream-Arabic-Support-macOS.zip
+          retention-days: 14
